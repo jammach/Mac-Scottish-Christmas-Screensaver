@@ -16,12 +16,19 @@ final class ScottishChristmasLiveView: ScreenSaverView {
     private var previewMode = false
     private var displayLink: CADisplayLink?
     private var lastLinkTick: CFTimeInterval = 0
+    private var audio: LiveAudio?
+    private var designWidth = 1920.0
+    private var startScene = 0.0
+    private var optionsSheet: OptionsSheet?
 
     // Counters for diagnosing smoothness (read by the test host; harmless otherwise).
     private var ticks = 0, shown = 0, skipped = 0, notReady = 0
     private var applyTotal = 0.0, applyMax = 0.0
     @objc var debugStats: String {
-        String(format: "ticks=%d shown=%d skipped(frame numbers jumped)=%d notReady=%d  main-thread apply avg %.2f ms max %.1f ms", ticks, shown, skipped, notReady, shown > 0 ? applyTotal / Double(shown) * 1000 : 0, applyMax * 1000)
+        let sound: String
+        if let a = audio, let p = a.playingSceneTime, let w = startWall { sound = String(format: "sound on, %+.0f ms from the picture", (p - (startScene + (CACurrentMediaTime() - w))) * 1000) }
+        else { sound = audio == nil ? "sound off" : "sound starting" }
+        return String(format: "ticks=%d shown=%d skipped(frame numbers jumped)=%d notReady=%d  main-thread apply avg %.2f ms max %.1f ms; %@", ticks, shown, skipped, notReady, shown > 0 ? applyTotal / Double(shown) * 1000 : 0, applyMax * 1000, sound)
     }
 
     override init?(frame: NSRect, isPreview: Bool) {
@@ -49,7 +56,13 @@ final class ScottishChristmasLiveView: ScreenSaverView {
         }
     }
 
-    override var hasConfigureSheet: Bool { false }
+    override var hasConfigureSheet: Bool { true }
+
+    override var configureSheet: NSWindow? {
+        let sheet = OptionsSheet(bundle: Bundle(for: ScottishChristmasLiveView.self))
+        optionsSheet = sheet
+        return sheet.sheet
+    }
     override var isOpaque: Bool { true }
 
     private func build() {
@@ -62,6 +75,7 @@ final class ScottishChristmasLiveView: ScreenSaverView {
         let pixelH = size.height * scale
         let aspect = size.width / size.height
         let designW = (1080 * aspect).rounded()
+        designWidth = Double(designW)
         let bakeScale = max(0.3, min(1.5, pixelH / 1080))
         let overlayScale: CGFloat = previewMode ? 0.35 : 1
         let eng = LiveEngine(designWidth: designW, bakeScale: bakeScale, overlayScale: overlayScale)
@@ -74,12 +88,14 @@ final class ScottishChristmasLiveView: ScreenSaverView {
         var startT = previewMode ? 8.0 : Double.random(in: 0..<20000)   // the settings preview starts with Santa over the rooftops
         if let forced = ProcessInfo.processInfo.environment["SCOTTISH_CHRISTMAS_START"], let v = Double(forced) { startT = v }   // for testing
         let pipe = FramePipeline(engine: eng, startT: startT)
+        startScene = startT
         engine = eng; compositor = comp; pipeline = pipe; builtFor = size
         startWall = nil; lastShown = -1
         pipe.start(workers: previewMode ? 1 : 2)
     }
 
     private func tearDown() {
+        audio?.stop(); audio = nil
         pipeline?.stop()
         compositor?.clear()
         engine?.releaseAll()
@@ -137,6 +153,7 @@ final class ScottishChristmasLiveView: ScreenSaverView {
         if startWall == nil {
             guard pipe.isPrimed else { return }
             startWall = now
+            startAudioIfWanted(wall: now)
         }
         let k = Int((now - startWall!) * pipe.fps)
         ticks += 1
@@ -150,6 +167,18 @@ final class ScottishChristmasLiveView: ScreenSaverView {
                 shown += 1; applyTotal += d; applyMax = max(applyMax, d)
             }
         } else { notReady += 1 }
+    }
+
+    /// Sound is optional (off until switched on in the options), plays on the main display only and never in the small preview.
+    private func startAudioIfWanted(wall: CFTimeInterval) {
+        guard !previewMode, audio == nil else { return }
+        let options = SoundOptions.load(from: Bundle(for: ScottishChristmasLiveView.self))
+        guard options.level > 0, options.volume > 0 else { return }
+        if let n = window?.screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID, n != CGMainDisplayID() { return }
+        let t0 = startScene
+        let a = LiveAudio(options: options, designWidth: designWidth) { t0 + (CACurrentMediaTime() - wall) }
+        audio = a
+        a.start()
     }
 
     override func draw(_ rect: NSRect) {
