@@ -1,13 +1,13 @@
 #!/bin/zsh
 # Makes a download zip in dist/: the built saver plus the one-step installer, ready to attach to a release.
 #   ./package.sh film 1.0.0     (needs build/Scottish Christmas.saver, from ./build.sh)
-#   ./package.sh live 2.0.0     (needs build/Scottish Christmas Live.saver, from ./build_live.sh)
+#   ./package.sh live 2.1.0     (needs build/Scottish Christmas Live.saver, from ./build_live.sh)
 set -e
 cd "${0:A:h}"
 KIND="${1:-film}"
 case "$KIND" in
   film) NAME="Scottish Christmas"; VERSION="${2:-1.0.0}"; FILE="Scottish-Christmas-Screensaver-$VERSION" ;;
-  live) NAME="Scottish Christmas Live"; VERSION="${2:-2.0.0}"; FILE="Scottish-Christmas-Live-Screensaver-$VERSION" ;;
+  live) NAME="Scottish Christmas Live"; VERSION="${2:-2.1.0}"; FILE="Scottish-Christmas-Live-Screensaver-$VERSION" ;;
   *) echo "Usage: ./package.sh [film|live] [version]"; exit 1 ;;
 esac
 [[ -d "build/$NAME.saver" ]] || { echo "Build it first: $([[ $KIND == live ]] && echo ./build_live.sh || echo ./build.sh)"; exit 1; }

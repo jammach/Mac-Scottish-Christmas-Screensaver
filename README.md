@@ -30,6 +30,20 @@ The camera stays still while the world glides past, as if you were flying across
 
 If one misbehaves on your Mac, try the other. They can be installed side by side.
 
+## Sound (Live version, optional)
+
+The Live version can play sound, all made in code (no recordings, nothing to license): **sleigh bells** that follow Santa across the sky, a soft **chime as each present lands**, **robins** over the countryside, **winter wind** and creaking branches that change with the scenery, and *Silent Night* (Franz Gruber, 1818, public domain) on a **music box**. It is the same sound as the [Windows version](https://github.com/jammach/Windows-Scottish-Christmas-Screensaver).
+
+Sound is **off** until you switch it on, so a screensaver never surprises anyone. In **System Settings > Screen Saver**, choose Scottish Christmas Live and click **Options...**:
+
+| Setting | Choices | Default |
+|---|---|---|
+| Sound | Off / Effects only / Effects and ambience / Everything (adds *Silent Night*) | **Off** |
+| Volume | 0 to 100% | 40% |
+| Silent Night | every journey / every other journey | every other (about every 3¾ minutes) |
+
+Only the screen with the menu bar plays sound, the small preview is always silent, and sound fades out as the screensaver ends. It uses about 5% of one processor core. The Film version is silent.
+
 ## What you need
 
 - A Mac running **macOS 14 (Sonoma) or later**, Apple Silicon or Intel.
@@ -38,7 +52,7 @@ If one misbehaves on your Mac, try the other. They can be installed side by side
 
 ### The easy way: download it
 
-1. Go to the **Releases** page of this repository and download `Scottish-Christmas-Live-Screensaver-2.0.0.zip` (a few hundred KB).
+1. Go to the **Releases** page of this repository and download `Scottish-Christmas-Live-Screensaver-2.1.0.zip` (a few hundred KB).
 2. Double-click the zip to unpack it. You will get a folder containing `Scottish Christmas Live.saver` and `install.sh`.
 3. Open **Terminal** (press Cmd+Space, type `Terminal`, press Return), type `cd ` (with a space after it), drag the unpacked folder onto the Terminal window, and press Return.
 4. Run the installer:
@@ -126,6 +140,9 @@ The artwork is drawn entirely in code (Swift and Core Graphics), with no image f
 | `Live/LiveEngine.swift` | The live engine: cached scenery tiles, per-frame overlays, and the Core Animation layers |
 | `Live/FramePipeline.swift` | Draws frames ahead on two background threads and hands each to the screen on time |
 | `Live/LiveView.swift` | The live version of the screensaver |
+| `Live/JourneySynth.swift` | The sound: a port of the Windows version's Web Audio code (bells, chimes, robins, wind, music box, reverb, compressor), rendered in short blocks ahead of time |
+| `Live/LiveAudio.swift` | Plays the synth through the speakers, lined up with the picture's clock; also the saved sound settings |
+| `Live/OptionsSheet.swift` | The **Options...** sheet |
 
 **How the live version stays fast.** Drawing everything every frame takes about 100 ms on one processor core, far too slow for smooth motion. But the houses, trees and snowy ground only ever slide sideways, so they are drawn once into cached "tiles" on a background thread, a little ahead of the camera. Each frame then draws only what actually moves (falling snow, smoke, twinkling lights, Santa, the presents) into two transparent pictures, which take 3 to 14 ms. The graphics chip stacks tiles and pictures and scrolls the distant hills at their own slower speeds. Frames are timed by the display's own refresh signal so the glide stays even.
 
@@ -138,7 +155,10 @@ Useful commands:
 ./build_livetest.sh                          # builds a test tool for the live engine (build/livetest)
 ./build/livetest still 10 frame.png          # one frame, composited exactly as the live saver does
 ./build/livetest bench                       # times the scenery caching and each live frame
-./package.sh live 2.0.0                      # makes the download zip in dist/
+./build_audiotest.sh                         # builds two sound test tools (build/audiorender, build/audioplaytest)
+./build/audiorender 3 60 0 112 0 sound.wav   # level 3, volume 60 %, journey 1 from 0 s, 112 s long, Silent Night every journey: a whole journey of sound as a .wav
+./build/audioplaytest 20 48 3                # plays quietly for 20 s from scene time 48 s and reports how closely it keeps in step with the picture
+./package.sh live 2.1.0                      # makes the download zip in dist/
 ```
 
 Everything is generated from fixed random seeds, so the same journey always looks the same.

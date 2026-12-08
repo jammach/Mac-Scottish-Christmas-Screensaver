@@ -9,9 +9,9 @@ rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 for arch in arm64 x86_64; do
   swiftc -O -parse-as-library -module-name ScottishChristmasLive -target "$arch-apple-macos14.0" \
-    -framework ScreenSaver -framework AppKit -framework QuartzCore -Xlinker -bundle \
+    -framework ScreenSaver -framework AppKit -framework QuartzCore -framework AVFoundation -framework Accelerate -Xlinker -bundle \
     Sources/Support.swift Sources/Nature.swift Sources/Buildings.swift Sources/Santa.swift Sources/ChristmasScene.swift \
-    Live/LiveEngine.swift Live/FramePipeline.swift Live/LiveView.swift -o "build/ScottishChristmasLive.$arch"
+    Live/LiveEngine.swift Live/FramePipeline.swift Live/JourneySynth.swift Live/LiveAudio.swift Live/OptionsSheet.swift Live/LiveView.swift -o "build/ScottishChristmasLive.$arch"
 done
 lipo -create build/ScottishChristmasLive.arm64 build/ScottishChristmasLive.x86_64 -output "$OUT/Contents/MacOS/ScottishChristmasLive"
 rm -f build/ScottishChristmasLive.arm64 build/ScottishChristmasLive.x86_64
